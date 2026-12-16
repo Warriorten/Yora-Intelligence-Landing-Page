@@ -524,6 +524,16 @@
     return /^0\d{12}$/.test(value) ? value.slice(1) : value;
   }
 
+  // Short formats false-positive more easily under a steady camera; require an extra match.
+  function requiredConfirmReads(result, value) {
+    const format = String((result && result.format) || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+    if (format === "EAN8" || format === "UPCE") return 3;
+    if (/^\d{6,8}$/.test(value)) return 3;
+    return 2;
+  }
+
   function setScannerStage(name) {
     const activeIndex = scannerStages.findIndex(
       (item) => item.getAttribute("data-scanner-stage") === name
@@ -839,6 +849,7 @@
   function confirmCandidate(result, gen) {
     const value = normalizeScannedCode(result.text);
     if (!value) return;
+    const needed = requiredConfirmReads(result, value);
     const now = performance.now();
     const key = value;
     if (_candidateKey === key && now - _candidateAt <= CONFIRM_WINDOW_MS) {
@@ -850,8 +861,10 @@
     _candidateAt = now;
     setScannerStage("confirm");
 
-    if (_candidateCount < 2) {
-      setScannerHint(`Barcode found: ${value}. Hold steady to confirm (1 of 2).`);
+    if (_candidateCount < needed) {
+      setScannerHint(
+        `Barcode found: ${value}. Hold steady to confirm (${_candidateCount} of ${needed}).`
+      );
       return;
     }
 
