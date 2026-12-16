@@ -14,7 +14,9 @@ two-score result, built against `api-dev`. Sign-in is **Phase (b)** (stubbed UI)
 | `app.html` | The page (shared header/footer, Tailwind config, search + result shell) |
 | `css/app.css` | App-only components (search, stage progress, score hero, sign-in sheet) |
 | `js/app.js` | Session bootstrap, lookups, rendering, scan/upload, sign-in stubs |
-| `js/vendor/zxing-0.21.3.min.js` | Pinned, same-origin ZXing browser decoder for live scanning |
+| `js/barcode-worker.js` | Dedicated frame decoder worker |
+| `js/vendor/zxing-wasm-reader-3.1.9.js` | Pinned, same-origin ZXing-C++ WASM reader |
+| `js/vendor/zxing-reader-3.1.9.wasm` | Pinned decoder binary |
 
 Shared edits: `index.html` + `api.html` nav/footer gain a **Try it** link; hero
 and the `#app` section get a "Try the live demo" CTA. `sitemap.xml` + `llms.txt`
@@ -84,8 +86,13 @@ Published spec documents `ApiKeyAuth` (`X-API-Key`) and open response bodies
 ## 4. UX / simplified flow
 
 1. **Search** — one field ("Scan or enter a barcode"), camera **Scan**
-   (ZXing with UPC/EAN/Code 128 hints, `TRY_HARDER`, and the iOS track-reset
-   workaround), **photo** upload (→ `/v1/resolve`), example chips.
+   (ZXing-C++ WASM with UPC/EAN/Code 128 hints), **photo** upload
+   (→ `/v1/resolve`), example chips. Live scanning requests a 1080p rear-camera
+   stream, crops every frame to the visible targeting box, and transfers only that
+   region to a worker. One frame is decoded at a time. Two matching reads inside a
+   1.8 s window confirm the value; a different value restarts confirmation. There is
+   no extra checksum gate. A 12 s timeout offers **Retry scan** and **Use a photo**,
+   and devices with multiple cameras get a camera selector.
 2. **Staged progress** — Resolve · Normalize · Assess · Explain.
 3. **Result** — product identity + the two score pills, **CA/US toggle**, "why this
    score" (`top_drivers`), "what would raise it" (`improvement_levers`), provisional/
@@ -137,8 +144,9 @@ So consumer sign-in is **net-new**. Options:
    `fetch` to `api-dev` (`/healthz`, `/v1/product`, session) fails with "Failed to
    fetch" from `http://localhost:8099`, while `curl` succeeds. Add the local origin
    (e.g. `http://localhost:8099`) to dev `CORS_ALLOW_ORIGINS` to exercise live data.
-3. **CSP** — site CSP (hosting/Caddy/CloudFront layer, not in HTML) must add
-   `connect-src` for the API origin(s). Deploy-side change.
+3. **CSP** — the CloudFront `script-src` policy must include
+   `'wasm-unsafe-eval'` so the same-origin ZXing decoder can compile. API origins
+   remain in `connect-src`. This is a companion infrastructure change.
 4. **Lookup metering** — confirm whether `/v1/product` + `/v1/score` count as one or
    two lookups against the 10-session limit.
 5. **Final schemas** — confirm `/v1/session/anonymous` + `/v1/session/exchange`

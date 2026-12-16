@@ -621,11 +621,147 @@
   pointer-events: none;
 }
 
+.app-scanner__guide::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 50%;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--yora-sage);
+  box-shadow: 0 0 8px rgba(130, 202, 157, 0.8);
+  animation: scanner-line 1.8s ease-in-out infinite;
+}
+
+@keyframes scanner-line {
+  0%,
+  100% {
+    transform: translateY(-2.5rem);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(2.5rem);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-scanner__guide::after {
+    animation: none;
+  }
+}
+
+.app-scanner__progress {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-scanner__progress li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--yora-muted);
+}
+
+.app-scanner__progress span {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--yora-border);
+  border-radius: 50%;
+  background: var(--yora-white);
+}
+
+.app-scanner__progress li.is-active {
+  color: var(--yora-heading);
+}
+
+.app-scanner__progress li.is-active span {
+  border-color: var(--yora-yellow);
+  background: var(--yora-yellow);
+  box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.18);
+}
+
+.app-scanner__progress li.is-done {
+  color: #267148;
+}
+
+.app-scanner__progress li.is-done span {
+  border-color: var(--yora-sage);
+  background: var(--yora-sage);
+}
+
 .app-scanner__hint {
   margin-top: 0.75rem;
   font-size: 0.8125rem;
   color: var(--yora-muted);
   text-align: center;
+  min-height: 1.25rem;
+}
+
+.app-scanner__camera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--yora-muted);
+}
+
+.app-scanner__camera[hidden] {
+  display: none;
+}
+
+.app-scanner__camera select {
+  max-width: 13rem;
+  border: 1px solid var(--yora-border);
+  border-radius: 0.55rem;
+  background: var(--yora-white);
+  padding: 0.35rem 1.8rem 0.35rem 0.55rem;
+  font: inherit;
+  color: var(--yora-heading);
+}
+
+.app-scanner__actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.8rem;
+}
+
+.app-scanner__actions[hidden] {
+  display: none;
+}
+
+.app-scanner__retry,
+.app-scanner__photo {
+  border: 1px solid var(--yora-border);
+  border-radius: 9999px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-scanner__retry {
+  border-color: #267148;
+  background: #267148;
+  color: #fff;
+}
+
+.app-scanner__photo {
+  background: var(--yora-white);
+  color: var(--yora-heading);
 }
 
 /* ---------- Sign-in sheet ---------- */
