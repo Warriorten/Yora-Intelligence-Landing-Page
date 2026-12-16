@@ -8,6 +8,11 @@
 # robots.txt, sitemap.xml, llms.txt). docs/, README and repo config stay in git.
 # HTML is revalidated on every visit so a deploy is seen at once; css/js/images are
 # cached for a day (file names carry no hash).
+#
+# Order matters. CloudFront ignores the query string, so "app.js?v=8" is served from the
+# same cached copy as "app.js?v=7". The pages are therefore published only after the CDN
+# has dropped its old css/js: otherwise a visitor gets the new page with the old files and
+# the browser keeps them for a day under the new ?v= address.
 
 name: Deploy
 
@@ -58,17 +63,15 @@ jobs:
           role-to-assume: ${{ env.ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Upload the site
+      - name: Upload css, js and images
         run: |
           mkdir -p _site
           cp *.html _site/
           for f in robots.txt sitemap.xml llms.txt; do [ -f "$f" ] && cp "$f" _site/; done
           for d in css js assets; do [ -d "$d" ] && cp -R "$d" _site/; done
-          # long-lived assets first, then the page, so a visitor never gets new HTML with old files missing
-          aws s3 sync _site/ "s3://${BUCKET}/" --delete --exclude "*.html" \
+          # No --delete yet: the old pages are still live and may use files this release removes.
+          aws s3 sync _site/ "s3://${BUCKET}/" --exclude "*.html" \
             --cache-control "public, max-age=86400"
-          aws s3 sync _site/ "s3://${BUCKET}/" --exclude "*" --include "*.html" \
-            --cache-control "no-cache" --content-type "text/html; charset=utf-8"
           # text SEO/GEO files: short cache so crawlers pick up updates
           for f in robots.txt sitemap.xml llms.txt; do
             [ -f "_site/$f" ] || continue
@@ -80,11 +83,24 @@ jobs:
               --cache-control "public, max-age=3600" --content-type "$ctype"
           done
 
-      - name: Refresh the CDN
+      - name: Clear the CDN cache and wait until it is done
         run: |
           DIST=$(aws cloudfront list-distributions \
             --query "DistributionList.Items[?Origins.Items[0].DomainName=='${BUCKET}.s3.${AWS_REGION}.amazonaws.com'].Id | [0]" \
             --output text)
-          aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" --query Invalidation.Id --output text
+          echo "DIST=${DIST}" >> "$GITHUB_ENV"
+          INVALIDATION=$(aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" \
+            --query Invalidation.Id --output text)
+          # Polls every 20 s for up to 10 minutes; a timeout fails the job before any page changes.
+          aws cloudfront wait invalidation-completed --distribution-id "$DIST" --id "$INVALIDATION"
+
+      - name: Publish the pages
+        run: |
+          # The CDN now serves the new css/js, so the new pages can go live.
+          aws s3 sync _site/ "s3://${BUCKET}/" --exclude "*" --include "*.html" \
+            --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+          # Only now remove files this release no longer ships (pages are never deleted here, as before).
+          aws s3 sync _site/ "s3://${BUCKET}/" --delete --exclude "*.html" \
+            --cache-control "public, max-age=86400"
           DOMAIN=$(aws cloudfront get-distribution --id "$DIST" --query Distribution.DomainName --output text 2>/dev/null || true)
-          echo "Deployed. Live at https://${DOMAIN} within a few minutes." >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed. Live at https://${DOMAIN}." >> "$GITHUB_STEP_SUMMARY"
