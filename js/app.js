@@ -486,8 +486,10 @@
   const SCAN_TIMEOUT_MS = 15000;
   const CONFIRM_WINDOW_MS = 2000;
   const CAPTURE_MAX_WIDTH = 1200;
+  // EAN-8 is left out on purpose: supplements carry UPC-A or EAN-13, and the decoder
+  // kept finding a checksum-valid 8-digit code inside a longer barcode.
   const READER_OPTIONS = {
-    formats: ["EAN13", "EAN8", "UPCA", "UPCE", "Code128"],
+    formats: ["EAN13", "UPCA", "UPCE", "Code128"],
     tryHarder: true,
     tryRotate: true,
     tryInvert: true,
