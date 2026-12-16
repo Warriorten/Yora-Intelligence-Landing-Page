@@ -62,7 +62,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/styles.css" />
-    <link rel="stylesheet" href="css/app.css?v=4" />
+    <link rel="stylesheet" href="css/app.css?v=7" />
   </head>
   <body class="bg-yora-white text-yora-ink font-sans antialiased">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -208,17 +208,40 @@
     </main>
 
     <!-- Camera scan overlay -->
-    <div class="app-scanner" data-scanner hidden aria-hidden="true">
+    <div
+      class="app-scanner"
+      data-scanner
+      hidden
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="scanner-title"
+    >
       <div class="app-scanner__panel">
         <div class="app-scanner__head">
-          <p class="font-semibold">Scan a barcode</p>
+          <p class="font-semibold" id="scanner-title">Scan a barcode</p>
           <button type="button" class="app-scanner__close" data-scanner-close aria-label="Close scanner">&times;</button>
         </div>
         <div class="app-scanner__viewport">
           <video class="app-scanner__video" data-scanner-video autoplay playsinline webkit-playsinline muted></video>
           <div class="app-scanner__guide" aria-hidden="true"></div>
         </div>
-        <p class="app-scanner__hint" data-scanner-hint>Point the camera at the product barcode.</p>
+        <ol class="app-scanner__progress" aria-label="Scanner progress">
+          <li data-scanner-stage="camera"><span></span>Camera</li>
+          <li data-scanner-stage="find"><span></span>Find barcode</li>
+          <li data-scanner-stage="confirm"><span></span>Confirm</li>
+        </ol>
+        <p class="app-scanner__hint" data-scanner-hint role="status" aria-live="polite">
+          Point the camera at the product barcode.
+        </p>
+        <label class="app-scanner__camera" data-scanner-camera-wrap hidden>
+          Camera
+          <select data-scanner-camera aria-label="Choose a rear camera"></select>
+        </label>
+        <div class="app-scanner__actions" data-scanner-actions hidden>
+          <button type="button" class="app-scanner__retry" data-scanner-retry>Retry scan</button>
+          <button type="button" class="app-scanner__photo" data-scanner-photo>Use a photo</button>
+        </div>
       </div>
     </div>
 
@@ -275,6 +298,6 @@
     </footer>
 
     <script src="js/main.js"></script>
-    <script src="js/app.js?v=4"></script>
+    <script src="js/app.js?v=7"></script>
   </body>
 </html>
