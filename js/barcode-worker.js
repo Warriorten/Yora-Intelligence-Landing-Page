@@ -33,7 +33,7 @@ self.addEventListener("message", async (event) => {
     const pixels = new Uint8ClampedArray(message.buffer);
     const image = new ImageData(pixels, message.width, message.height);
     const results = await ZXingWASM.readBarcodes(image, {
-      formats: ["EAN13", "EAN8", "UPCA", "UPCE", "Code128"],
+      formats: ["EAN13", "UPCA", "UPCE", "Code128"],
       tryHarder: true,
       tryRotate: false,
       tryInvert: true,
